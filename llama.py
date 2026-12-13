@@ -95,8 +95,6 @@ class Attention(nn.Module):
         '''
         # todo
         scores = query @ key.transpose(-2, -1) / math.sqrt(self.head_dim)
-        mask = torch.ones(scores.shape[-2:], device=query.device, dtype=torch.bool).triu(1)
-        scores = scores.masked_fill(mask, float('-inf'))
         weights = F.softmax(scores.float(), dim=-1).type_as(query)
         return self.attn_dropout(weights) @ value
 
