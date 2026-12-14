@@ -1,0 +1,16 @@
+Advanced experiment: padding + R-Drop
+
+Run from the submission root after preparing the environment with setup.sh.
+Baseline commands are listed in README.md.
+The commands below use GPU. Omit --use_gpu to run on CPU.
+
+python -c "from pathlib import Path; Path('advanced_results').mkdir(exist_ok=True)"
+
+python run_llama.py --option finetune --epochs 5 --lr 2e-5 --batch_size 80 --seed 1337 --padding_aware --rdrop_alpha 1.0 --train data/sst-train.txt --dev data/sst-dev.txt --test data/sst-test.txt --label-names data/sst-label-mapping.json --dev_out advanced_results/sst-dev-finetuning-output.txt --test_out advanced_results/sst-test-finetuning-output.txt --use_gpu
+python -c "from pathlib import Path; Path('finetune-5-2e-05.pt').replace('advanced_results/sst-best.pt')"
+
+python run_llama.py --option finetune --epochs 5 --lr 2e-5 --batch_size 10 --seed 1337 --padding_aware --rdrop_alpha 1.0 --train data/cfimdb-train.txt --dev data/cfimdb-dev.txt --test data/cfimdb-test.txt --label-names data/cfimdb-label-mapping.json --dev_out advanced_results/cfimdb-dev-finetuning-output.txt --test_out advanced_results/cfimdb-test-finetuning-output.txt --use_gpu
+python -c "from pathlib import Path; Path('finetune-5-2e-05.pt').replace('advanced_results/cfimdb-best.pt')"
+
+The provided *-advanced-output.txt files correspond to predictions from this configuration.
+The notebooks folder contains the original experiment workflows.

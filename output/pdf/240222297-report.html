@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Báo cáo cải tiến Min-Llama</title>
+<style>
+@page { size: A4; margin: 15mm 17.6mm; }
+body { font-family: "Times New Roman", serif; font-size: 11.5pt; line-height: 1.26; color: #000; max-width: 175mm; margin: 20px auto; }
+h1 { font-size: 17pt; text-align: center; margin: 0 0 4pt; }
+.subtitle { text-align: center; font-size: 11pt; margin-bottom: 7pt; }
+h2 { font-size: 12pt; margin: 8pt 0 5pt; break-after: avoid; }
+p { margin: 0 0 6pt; text-align: justify; }
+.small { font-size: 9.5pt; line-height: 1.26; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0; table-layout: fixed; }
+th, td { border: 0.5pt solid #b7b7b7; padding: 6pt 7pt; vertical-align: middle; }
+th { background: #eee; font-size: 9.5pt; }
+td { font-size: 10pt; height: 18pt; }
+.id-field { display: inline-block; min-width: 180pt; min-height: 17pt; border-bottom: 0.5pt solid #888; vertical-align: bottom; }
+[contenteditable] { outline-color: #777; }
+@media screen { body { padding: 20px 35px; box-shadow: 0 0 5px #bbb; } }
+@media print { body { margin: 0; max-width: none; } }
+</style></head><body>
+<h1>Báo cáo cải tiến Min-Llama</h1><p class="subtitle">Padding và R-Drop trong phân loại cảm xúc</p>
+<p>Andrew ID: <span class="id-field" contenteditable="true" aria-label="andrew_id">240222297</span></p><h2 class="heading">1. Mục tiêu</h2>
+<p class="body">Thí nghiệm đánh giá việc kết hợp xử lý padding và R-Drop trong phân loại cảm xúc trên SST-5 và CFIMDB. Mục tiêu là so sánh accuracy của phương pháp kết hợp với mô hình fine-tuning baseline.</p>
+<h2 class="heading">2. Các cải tiến</h2>
+<p class="body"><b>Padding:</b> Loại bỏ ảnh hưởng của các token đệm trong attention và lấy biểu diễn câu từ token thật cuối cùng. Cách này giúp mô hình tập trung vào nội dung câu khi các câu trong cùng batch có độ dài khác nhau.</p>
+<p class="body"><b>R-Drop:</b> Tạo hai dự đoán với dropout khác nhau ở đầu phân loại và bổ sung thành phần loss khuyến khích hai dự đoán nhất quán. Mục đích là tăng tính ổn định của dự đoán và hạn chế overfitting. Khi đánh giá, dropout được tắt.</p>
+<h2 class="heading">3. Thiết lập thí nghiệm</h2>
+<p class="body">Cả hai cấu hình dùng AdamW, huấn luyện 5 epoch với learning rate 2e-5, dropout đầu phân loại 0,3 và seed 1337. Batch size là 80 cho SST-5 và 10 cho CFIMDB. Phương pháp kết hợp dùng hệ số R-Drop bằng 1,0. Mô hình có accuracy dev cao nhất được chọn để đánh giá.</p>
+<h2 class="heading">4. Kết quả</h2>
+<p class="small">Bảng 1. Accuracy (%) của baseline và phương pháp kết hợp.</p><table><colgroup><col style="width:16%"><col style="width:8%"><col style="width:22%"><col style="width:28%"><col style="width:26%"></colgroup><thead><tr><th>Bộ dữ liệu</th><th>Tập</th><th>Baseline<br/>(%)</th><th>Padding + R-Drop<br/>(%)</th><th>Chênh lệch<br/>(điểm %)</th></tr></thead><tbody><tr><td>SST-5</td><td>Dev</td><td contenteditable="true" aria-label="sst_dev_baseline">41,0</td><td contenteditable="true" aria-label="sst_dev_advanced">43,1</td><td contenteditable="true" aria-label="sst_dev_delta">+2,1</td></tr><tr><td>SST-5</td><td>Test</td><td contenteditable="true" aria-label="sst_test_baseline">39,3</td><td contenteditable="true" aria-label="sst_test_advanced">44,2</td><td contenteditable="true" aria-label="sst_test_delta">+4,9</td></tr><tr><td>CFIMDB</td><td>Dev</td><td contenteditable="true" aria-label="cfimdb_dev_baseline">85,7</td><td contenteditable="true" aria-label="cfimdb_dev_advanced">91,4</td><td contenteditable="true" aria-label="cfimdb_dev_delta">+5,7</td></tr><tr><td>CFIMDB</td><td>Test</td><td contenteditable="true" aria-label="cfimdb_test_baseline">46,9</td><td contenteditable="true" aria-label="cfimdb_test_advanced">51,4</td><td contenteditable="true" aria-label="cfimdb_test_delta">+4,5</td></tr></tbody></table><p class="small">Chênh lệch tính bằng điểm phần trăm.</p>
+<h2 class="heading">5. Nhận xét</h2>
+<p class="body">Việc kết hợp padding và R-Drop cho thấy sự cải thiện về accuracy so với mô hình fine-tuning baseline.</p></body></html>
