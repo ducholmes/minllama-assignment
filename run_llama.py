@@ -150,6 +150,9 @@ def train(args):
 	config = {'hidden_dropout_prob': args.hidden_dropout_prob,
 			  'pretrained_model_path': args.pretrained_model_path,
 			  'num_labels': num_labels,
+			  'padding_aware': args.padding_aware,
+			  'pad_id': tokenizer.pad_id,
+			  'rdrop_alpha': args.rdrop_alpha,
 			  'data_dir': '.',
 			  'option': args.option}
 
@@ -176,8 +179,16 @@ def train(args):
 			b_labels = b_labels.to(device)
 
 			optimizer.zero_grad()
-			logits = model(b_ids)
-			loss = F.nll_loss(logits, b_labels.view(-1), reduction='sum') / args.batch_size
+			if args.rdrop_alpha > 0:
+				logits, other_logits = model(b_ids, return_pair=True)
+				loss = (F.nll_loss(logits, b_labels.view(-1), reduction='sum')
+						+ F.nll_loss(other_logits, b_labels.view(-1), reduction='sum')) / (2 * args.batch_size)
+				kl = (F.kl_div(logits, other_logits.exp(), reduction='sum')
+					  + F.kl_div(other_logits, logits.exp(), reduction='sum')) / (2 * args.batch_size)
+				loss = loss + args.rdrop_alpha * kl
+			else:
+				logits = model(b_ids)
+				loss = F.nll_loss(logits, b_labels.view(-1), reduction='sum') / args.batch_size
 
 			loss.backward()
 			optimizer.step()
@@ -311,6 +322,8 @@ def get_args():
 						help='prompt: the Llama parameters are frozen; finetune: Llama parameters are updated',
 						choices=('generate', 'prompt', 'finetune'), default="generate")
 	parser.add_argument("--use_gpu", action='store_true')
+	parser.add_argument("--padding_aware", action='store_true')
+	parser.add_argument("--rdrop_alpha", type=float, default=0.0)
 	parser.add_argument("--generated_sentence_low_temp_out", type=str, default="generated-sentence-temp-0.txt")
 	parser.add_argument("--generated_sentence_high_temp_out", type=str, default="generated-sentence-temp-1.txt")
 	parser.add_argument("--dev_out", type=str, default="cfimdb-dev-prompting-output.txt")

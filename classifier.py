@@ -34,6 +34,8 @@ class LlamaEmbeddingClassifier(torch.nn.Module):
 	def __init__(self, config):
 		super(LlamaEmbeddingClassifier, self).__init__()
 		self.num_labels = config.num_labels
+		self.padding_aware = getattr(config, 'padding_aware', False)
+		self.pad_id = config.pad_id if self.padding_aware else None
 		self.llama = load_pretrained(config.pretrained_model_path)
 		# If we use pretrain mode, we freeze Llama parameters.
 		for param in self.llama.parameters():
@@ -45,7 +47,7 @@ class LlamaEmbeddingClassifier(torch.nn.Module):
 		self.dropout = torch.nn.Dropout(config.hidden_dropout_prob)
 		self.classifier_head = torch.nn.Linear(self.llama.config.dim, self.num_labels)
 
-	def forward(self, input_ids):
+	def forward(self, input_ids, return_pair=False):
 		'''
 		1) Find the hidden state after the final token of the input sequence
 		2) Apply dropout (self.dropout) to the hidden state at training time to mitigate
@@ -55,6 +57,16 @@ class LlamaEmbeddingClassifier(torch.nn.Module):
 		3) Take the log-softmax of the logits and return log-probabilities over all classes.
 		'''
 		# todo
-		_, hidden_states = self.llama(input_ids)
-		logits = self.classifier_head(self.dropout(hidden_states[:, -1, :]))
-		return F.log_softmax(logits, dim=-1)
+		attention_mask = input_ids.ne(self.pad_id) if self.padding_aware else None
+		_, hidden_states = self.llama(input_ids, attention_mask=attention_mask)
+		if self.padding_aware:
+			last_token = attention_mask.long().sum(dim=-1) - 1
+			pooled = hidden_states[torch.arange(input_ids.size(0), device=input_ids.device), last_token]
+		else:
+			pooled = hidden_states[:, -1, :]
+		logits = self.classifier_head(self.dropout(pooled))
+		log_probabilities = F.log_softmax(logits, dim=-1)
+		if return_pair:
+			other_logits = self.classifier_head(self.dropout(pooled))
+			return log_probabilities, F.log_softmax(other_logits, dim=-1)
+		return log_probabilities
